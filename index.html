@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Адаптивное приложение прогноза погоды">
+  <title>Weather — прогноз погоды</title>
+  <link rel="preconnect" href="https://api.open-meteo.com">
+  <link rel="preconnect" href="https://geocoding-api.open-meteo.com">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Weather — главная">
+        <span class="brand-mark">☀</span>
+        <span>weather<span class="brand-dot">.</span></span>
+      </a>
+      <div class="topbar-note"><span class="live-dot"></span> Прогноз в реальном времени</div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">ВАША ПОГОДА — В ОДНОМ МЕСТЕ</p>
+          <h1>Погода за окном.<br><span>Планы на завтра.</span></h1>
+          <p class="intro-copy">Актуальные условия и прогноз на ближайшие дни в выбранных городах.</p>
+        </div>
+        <div class="intro-decoration" aria-hidden="true">
+          <div class="sun-glow"></div><div class="sun-core">☀</div>
+          <span class="cloud cloud-one">☁</span><span class="cloud cloud-two">☁</span>
+        </div>
+      </section>
+
+      <section class="toolbar" aria-label="Управление городами">
+        <div class="location-tabs" id="cityTabs" role="tablist" aria-label="Сохранённые города"></div>
+        <div class="toolbar-actions">
+          <button class="button button-ghost" id="refreshButton" type="button"><span class="refresh-icon">↻</span> Обновить</button>
+          <button class="button button-primary" id="addCityButton" type="button"><span>＋</span> Добавить город</button>
+        </div>
+      </section>
+
+      <section class="weather-section" id="weatherSection" aria-live="polite">
+        <div class="loading-panel" id="loadingState">
+          <div class="spinner"></div><p>Получаем прогноз погоды…</p>
+        </div>
+        <div class="error-panel hidden" id="errorState">
+          <div class="error-icon">!</div>
+          <h2>Не удалось загрузить погоду</h2>
+          <p id="errorMessage">Проверьте подключение к интернету и попробуйте ещё раз.</p>
+          <button class="button button-primary" id="retryButton" type="button">Повторить запрос</button>
+        </div>
+        <div id="weatherContent" class="hidden">
+          <div class="weather-heading">
+            <div>
+              <p class="eyebrow" id="locationLabel">ТЕКУЩЕЕ МЕСТОПОЛОЖЕНИЕ</p>
+              <h2 id="cityName">—</h2>
+              <p class="updated-at" id="updatedAt">—</p>
+            </div>
+            <div class="current-weather">
+              <div class="current-icon" id="currentIcon">☀</div>
+              <div>
+                <div class="current-temp"><span id="currentTemp">—</span><span class="degree">°</span></div>
+                <p class="current-description" id="currentDescription">—</p>
+                <p class="feels-like" id="feelsLike">Ощущается как —</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <article class="metric-card"><div class="metric-top"><span>Ощущается</span><span class="metric-icon">◉</span></div><strong id="metricFeels">—</strong><small>Температура, °C</small></article>
+            <article class="metric-card"><div class="metric-top"><span>Ветер</span><span class="metric-icon">↗</span></div><strong id="metricWind">—</strong><small>Скорость, км/ч</small></article>
+            <article class="metric-card"><div class="metric-top"><span>Влажность</span><span class="metric-icon">♧</span></div><strong id="metricHumidity">—</strong><small>Относительная, %</small></article>
+            <article class="metric-card"><div class="metric-top"><span>Осадки</span><span class="metric-icon">⌁</span></div><strong id="metricRain">—</strong><small>Вероятность, %</small></article>
+          </div>
+
+          <div class="forecast-heading">
+            <div><p class="eyebrow">НЕ ЗАБУДЬТЕ ЗОНТ</p><h2>Прогноз на 3 дня</h2></div>
+            <span class="forecast-caption">Сегодня и следующие два дня</span>
+          </div>
+          <div class="forecast-grid" id="forecastGrid"></div>
+        </div>
+      </section>
+
+      <section class="empty-state hidden" id="emptyState">
+        <div class="empty-icon">⌖</div><h2>Выберите город</h2>
+        <p>Добавьте город, чтобы посмотреть прогноз погоды.</p>
+        <button class="button button-primary" id="emptyAddButton" type="button">Добавить город</button>
+      </section>
+    </main>
+    <footer><span>WEATHER APP</span><span>Данные о погоде: Open-Meteo</span></footer>
+  </div>
+
+  <div class="modal-backdrop hidden" id="cityModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <button class="modal-close" id="closeModalButton" type="button" aria-label="Закрыть">×</button>
+      <p class="eyebrow">НОВАЯ ЛОКАЦИЯ</p>
+      <h2 id="modalTitle">Добавить город</h2>
+      <p class="modal-copy">Введите название города и выберите подходящий вариант из списка.</p>
+      <form id="cityForm" autocomplete="off">
+        <label for="cityInput">Название города</label>
+        <div class="input-wrap"><span>⌕</span><input id="cityInput" name="city" type="text" placeholder="Например, Санкт-Петербург" minlength="2" required></div>
+        <div class="suggestions hidden" id="suggestions" role="listbox"></div>
+        <p class="field-error" id="cityError" aria-live="polite"></p>
+        <button class="button button-primary modal-submit" id="submitCityButton" type="submit">Добавить город <span>→</span></button>
+      </form>
+      <p class="modal-footnote">Можно добавить несколько городов и переключаться между ними.</p>
+    </div>
+  </div>
+  <div class="toast hidden" id="toast" role="status"></div>
+</body>
+</html>
